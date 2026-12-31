@@ -132,6 +132,7 @@ public class FontKeyboard extends InputMethodService {
         {"shift_on", "f", "p 12 3 21 12 16 12 16 20 8 20 8 12 3 12"},
         {"caps", "f", "p 12 2 21 11 16 11 16 17 8 17 8 11 3 11", "p 8 19.5 16 19.5 16 21.5 8 21.5"}
     };
+    private final java.util.HashMap<String, ArrayList<String>> ready = new java.util.HashMap<>();
     private LinearLayout root;
     private final ArrayList<TextView> letters = new ArrayList<>();
     private final ArrayList<View> sized = new ArrayList<>();
@@ -418,7 +419,7 @@ public class FontKeyboard extends InputMethodService {
             root.addView(row);
         }
         LinearLayout last = row();
-        add(last, function(page == 0 ? "?123" : "ABC", () -> { page = page == 0 ? 1 : 0; shift = 0; draw(); }, 24), 1.5f);
+        add(last, function(page == 0 ? "?123" : "Abc", () -> { page = page == 0 ? 1 : 0; shift = 0; draw(); }, 24), 1.5f);
         if (page == 2) add(last, tinted(charKey("<", false)), 1);
         else add(last, plain(",", functionColor()), 1);
         if (page == 0) {
@@ -460,7 +461,7 @@ public class FontKeyboard extends InputMethodService {
             root.addView(row);
         }
         LinearLayout last = row();
-        add(last, function("ABC", () -> { page = 0; draw(); }, 24), 1);
+        add(last, function("Abc", () -> { page = 0; draw(); }, 24), 1);
         add(last, plain(",", functionColor()), 0.8f);
         add(last, function("?123", () -> { page = 1; draw(); }, 7), 0.8f);
         add(last, charKey("0", false), 1.6f);
@@ -669,7 +670,7 @@ public class FontKeyboard extends InputMethodService {
             line.addView(tile, new LinearLayout.LayoutParams(0, -2, 1));
         }
         LinearLayout last = row();
-        add(last, key("ABC", false, () -> { themes = false; draw(); }), 1);
+        add(last, key("Abc", false, () -> { themes = false; draw(); }), 1);
         root.addView(last);
     }
 
@@ -1015,7 +1016,6 @@ public class FontKeyboard extends InputMethodService {
         final boolean symbols = kind == 1, faces = kind == 2;
         final int columns = faces ? 4 : 8;
         final String[] names = faces ? KAOMOJI_NAMES : symbols ? SYMBOL_TABS : TABS;
-        final String[] groups = symbols ? SYMBOLS : EMOJIS;
         final ArrayList<String[]> lines = new ArrayList<>();
         final ArrayList<Integer> owners = new ArrayList<>();
         final int[] first = new int[names.length + 1];
@@ -1024,9 +1024,7 @@ public class FontKeyboard extends InputMethodService {
             ArrayList<String> items = new ArrayList<>();
             if (g == 0) items = faces ? recentFaces() : recent(symbols);
             else if (faces) for (String s : KAOMOJI[g - 1]) items.add(s);
-            else for (String s : groups[g - 1].split(" "))
-                if (!s.isEmpty() && supported(paint, s))
-                    items.add(symbols && s.length() == 1 && s.charAt(0) >= 0x2300 && s.charAt(0) < 0x2c00 ? s + "\ufe0e" : s);
+            else items = usable(paint, symbols, g - 1);
             first[g] = lines.size();
             if (g == 0 || !items.isEmpty()) {
                 lines.add(new String[]{"\u0001", g == 0 ? "Recently Used" : (faces ? KAOMOJI_NAMES : symbols ? SYMBOL_NAMES : EMOJI_NAMES)[g - 1]});
@@ -1154,7 +1152,7 @@ public class FontKeyboard extends InputMethodService {
         list.setSelection(first[start]);
 
         LinearLayout last = row();
-        add(last, function("ABC", () -> { emoji = false; symbolPanel = false; draw(); }, 24), 1.6f);
+        add(last, function("Abc", () -> { emoji = false; symbolPanel = false; draw(); }, 24), 1.6f);
         if (!symbols) {
             ImageView smile = icon("smile", "Emoji");
             smile.setBackground(shape(faces ? THEMES[theme][1] : THEMES[theme][2], 20));
@@ -1190,6 +1188,18 @@ public class FontKeyboard extends InputMethodService {
         paint.setTextSize(14 * getResources().getDisplayMetrics().scaledDensity);
         float cell = (getResources().getDisplayMetrics().widthPixels - dp(4)) / 4f;
         return Math.max(1, Math.min(4, (int) Math.ceil((paint.measureText(s) + dp(10)) / cell)));
+    }
+
+    private ArrayList<String> usable(Paint paint, boolean symbols, int group) {
+        String id = (symbols ? "s" : "e") + group;
+        ArrayList<String> items = ready.get(id);
+        if (items != null) return items;
+        items = new ArrayList<>();
+        for (String s : (symbols ? SYMBOLS : EMOJIS)[group].split(" "))
+            if (!s.isEmpty() && supported(paint, s))
+                items.add(symbols && s.length() == 1 && s.charAt(0) >= 0x2300 && s.charAt(0) < 0x2c00 ? s + "\ufe0e" : s);
+        ready.put(id, items);
+        return items;
     }
 
     private boolean supported(Paint paint, String s) {
