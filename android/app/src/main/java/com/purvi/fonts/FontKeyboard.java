@@ -1,10 +1,6 @@
 package com.purvi.fonts;
 
 import android.graphics.Canvas;
-import android.view.inputmethod.InputMethodSubtype;
-import android.view.inputmethod.InputMethodInfo;
-import android.provider.Settings;
-import android.os.Build;
 import android.text.TextUtils;
 import android.media.AudioManager;
 import android.content.ClipboardManager;
@@ -41,7 +37,7 @@ public class FontKeyboard extends InputMethodService {
     private boolean password = false, emoji = false, symbolPanel = false, themes = false, resizing = false, settings = false, clipboard = false;
     private boolean sound = false, vibrate = true;
     private ClipboardManager clips;
-    private boolean switcher = false, kaomoji = false, selecting = false, confirmClear = false;
+    private boolean kaomoji = false, selecting = false, confirmClear = false;
     private final ArrayList<String> chosen = new ArrayList<>();
     private static final String[] KAOMOJI_NAMES = {"Classic", "Smiling", "Love", "Hugging", "Flexing", "Animals", "Surprise", "Dancing", "Struggling", "Table Flip", "Disapproval", "Crying", "Nervous", "Pointers"};
     private static final String[][] KAOMOJI = {
@@ -194,7 +190,6 @@ public class FontKeyboard extends InputMethodService {
         resizing = false;
         settings = false;
         clipboard = false;
-        switcher = false;
         selecting = false;
         confirmClear = false;
         chosen.clear();
@@ -242,7 +237,6 @@ public class FontKeyboard extends InputMethodService {
         drawnPassword = password;
         if (emoji) { drawPanel(kaomoji ? 2 : 0); return; }
         if (symbolPanel) { drawPanel(1); return; }
-        if (switcher) { drawSwitcher(); return; }
         if (settings) { drawSettings(); return; }
         if (clipboard) { drawClipboard(); return; }
         if (themes) { drawThemes(); return; }
@@ -257,7 +251,7 @@ public class FontKeyboard extends InputMethodService {
 
     private void drawToolbar() {
         LinearLayout bar = row();
-        tool(bar, "globe", "Change keyboard", () -> openSwitcher());
+        tool(bar, "globe", "Change keyboard", () -> ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
         tool(bar, "settings", "Settings", () -> { settings = true; draw(); });
         tool(bar, "clipboard", "Clipboard", () -> { saveClip(); clipboard = true; selecting = false; confirmClear = false; chosen.clear(); draw(); });
         tool(bar, "symbols", "Symbols", () -> { symbolPanel = true; draw(); });
@@ -443,7 +437,7 @@ public class FontKeyboard extends InputMethodService {
         TextView space = key("Space", false, () -> commit(" "));
         space.setTextSize(16);
         space.setOnLongClickListener(v -> {
-            openSwitcher();
+            ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker();
             return true;
         });
         add(last, space, page == 0 ? 5 : 4.5f);
@@ -736,65 +730,6 @@ public class FontKeyboard extends InputMethodService {
         t.setSingleLine(true);
         t.setBackground(shape(THEMES[theme][1], 7));
         return t;
-    }
-
-    private void openSwitcher() {
-        if (Build.VERSION.SDK_INT < 28) {
-            ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker();
-            return;
-        }
-        switcher = true;
-        emoji = false;
-        symbolPanel = false;
-        settings = false;
-        clipboard = false;
-        themes = false;
-        resizing = false;
-        draw();
-    }
-
-    private void drawSwitcher() {
-        header("Change Keyboard", "arrow", () -> { switcher = false; draw(); });
-        InputMethodManager manager = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        for (InputMethodInfo method : manager.getEnabledInputMethodList()) {
-            final String id = method.getId();
-            String app = method.loadLabel(getPackageManager()).toString();
-            if (method.getPackageName().equals(getPackageName())) {
-                choice(list, app, "Current Keyboard", true, () -> { switcher = false; draw(); });
-                continue;
-            }
-            java.util.List<InputMethodSubtype> subtypes = manager.getEnabledInputMethodSubtypeList(method, true);
-            if (subtypes.isEmpty()) choice(list, app, null, false, () -> switchInputMethod(id));
-            for (final InputMethodSubtype subtype : subtypes) {
-                CharSequence language = subtype.getDisplayName(this, method.getPackageName(), method.getServiceInfo().applicationInfo);
-                choice(list, language.length() == 0 ? app : language.toString(), app, false, () -> switchInputMethod(id, subtype));
-            }
-        }
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(list);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, Math.round(dp(180) * scale)));
-        LinearLayout last = row();
-        add(last, function("Language Settings", () -> {
-            android.content.Intent open = new android.content.Intent(Settings.ACTION_INPUT_METHOD_SETTINGS);
-            open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(open);
-        }, 24), 1);
-        root.addView(last);
-    }
-
-    private void choice(LinearLayout list, String name, String detail, boolean current, Runnable action) {
-        TextView t = key((current ? "\u2713   " : "      ") + name + (detail == null ? "" : "\n      " + detail), current, action);
-        t.setSingleLine(false);
-        t.setMaxLines(2);
-        t.setTextSize(15);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPadding(dp(18), dp(8), dp(12), dp(8));
-        t.setBackground(shape(THEMES[theme][current ? 2 : 1], 22));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(dp(6), dp(3), dp(6), dp(3));
-        list.addView(t, lp);
     }
 
     private void drawSettings() {
