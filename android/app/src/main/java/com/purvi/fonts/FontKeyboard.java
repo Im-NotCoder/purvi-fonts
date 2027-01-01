@@ -693,7 +693,7 @@ public class FontKeyboard extends InputMethodService {
         android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
         send.setType("text/plain");
         send.putExtra(android.content.Intent.EXTRA_TEXT,
-                "Try Purvi Fonts keyboard: https://im-notcoder.github.io/purvi-fonts/install/");
+                "Try Purvi Fonts Keyboard : https://im-notcoder.github.io/purvi-fonts/install/");
         android.content.Intent chooser = android.content.Intent.createChooser(send, "Share Purvi Fonts");
         chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(chooser);
@@ -1210,7 +1210,11 @@ public class FontKeyboard extends InputMethodService {
         return true;
     }
 
-    private LinearLayout row() { return new LinearLayout(this); }
+    private LinearLayout row() {
+        LinearLayout line = new LinearLayout(this);
+        line.setBaselineAligned(false);
+        return line;
+    }
 
     private void add(LinearLayout row, View v, float weight) {
         if (v.getBackground() != null)
